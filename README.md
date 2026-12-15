@@ -28,8 +28,6 @@
 > jsDelivr 有缓存，新版推送后可能要过几小时才能检测到。想立刻更新，可以先打开下面的地址刷新缓存：
 > `https://purge.jsdelivr.net/gh/261du/my-bili-skip@main/my-bili-skip.user.js`
 
-> 装过旧版「B站 Z键魔法快进」的，先在 Tampermonkey 里删掉它，否则按一次 Z 会快进两次。
-
 ## 自定义
 
 改脚本开头的 `CONFIG`：
