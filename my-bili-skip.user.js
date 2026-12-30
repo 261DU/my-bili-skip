@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B站一键跳转
 // @namespace    https://github.com/261du/my-bili-skip
-// @version      1.0
+// @version      1.1
 // @description  按 Z 键快进 88 秒，3 秒内再按一次撤回，支持全屏和网页全屏
 // @author       euforia
 // @homepageURL  https://github.com/261du/my-bili-skip
@@ -11,6 +11,7 @@
 // @match        https://www.bilibili.com/*
 // @match        https://bilibili.com/*
 // @grant        none
+// @noframes
 // @run-at       document-idle
 // @license      MIT
 // ==/UserScript==
@@ -30,7 +31,7 @@
         UNDO_TIME: 3000,
         MESSAGE_TIME: 1800,
         PLAYER_SELECTORS: ['.bpx-player-container', '.bilibili-player-video-wrap'],
-        EDITABLE_SELECTOR: 'input, textarea, select, [contenteditable="true"], [role="textbox"]',
+        EDITABLE_SELECTOR: 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
     };
 
     const MESSAGES = {
@@ -304,10 +305,12 @@
             css.visibility !== 'hidden' && css.display !== 'none';
     }
 
+    const playerSelector = CONFIG.PLAYER_SELECTORS.join(', ');
+
     function findVideo() {
         const videos = [...document.querySelectorAll('video')].filter(isVisible);
-        return videos.find(v => v.closest('.bpx-player-video-wrap, .bpx-player-container')) ||
-            videos.find(v => !v.ended) ||
+        return videos.find(v => v.closest(playerSelector)) ||
+            videos.find(v => !v.ended && v.getBoundingClientRect().width >= 300) ||
             null;
     }
 
@@ -336,10 +339,10 @@
     }
 
     function doSkip(video, now) {
+        if (!Number.isFinite(video.duration)) return;
+
         const start = video.currentTime;
-        const target = Number.isFinite(video.duration)
-            ? Math.min(start + CONFIG.SKIP_SECONDS, video.duration)
-            : start + CONFIG.SKIP_SECONDS;
+        const target = Math.min(start + CONFIG.SKIP_SECONDS, video.duration);
         const actual = target - start;
 
         if (actual < 1) {
@@ -360,7 +363,9 @@
     function shouldIgnore(e) {
         if (e.code !== 'KeyZ' || e.repeat || e.isComposing) return true;
         if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return true;
-        return e.target instanceof Element && !!e.target.closest(CONFIG.EDITABLE_SELECTOR);
+        return e.composedPath().some(
+            node => node instanceof Element && node.matches(CONFIG.EDITABLE_SELECTOR)
+        );
     }
 
     document.addEventListener('keydown', e => {
